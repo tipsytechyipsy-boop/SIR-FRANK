@@ -1,12 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, TYPE_META, formatSize, timeAgo, dueInfo } from '../api.js';
+import { api, TYPE_META, CLASSES, formatSize, timeAgo, dueInfo } from '../api.js';
 
 const EMPTY = { title: '', type: 'homework', description: '', subject: '', className: '', dueDate: '', link: '', pinned: false };
 
 function Toast({ msg }) {
   if (!msg) return null;
   return <div className={`toast toast--${msg.tone}`}>{msg.text}</div>;
+}
+
+/* Which class should see this? '' means both classes */
+function ClassPicker({ value, onChange }) {
+  return (
+    <div className="class-picker" role="radiogroup" aria-label="Class">
+      <span className="picker-label">For</span>
+      {[['', 'Both classes'], ...CLASSES.map((c) => [c, c])].map(([v, label]) => (
+        <button type="button" key={label} role="radio" aria-checked={value === v} className={value === v ? 'active' : ''} onClick={() => onChange(v)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function UploadForm({ onDone, notify }) {
@@ -100,6 +114,8 @@ function UploadForm({ onDone, notify }) {
         ))}
       </div>
 
+      <ClassPicker value={form.className} onChange={(c) => setForm({ ...form, className: c })} />
+
       <div className="form-grid">
         <label className="full">
           Title *
@@ -108,10 +124,6 @@ function UploadForm({ onDone, notify }) {
         <label>
           Subject
           <input className="input" value={form.subject} onChange={set('subject')} placeholder="e.g. Maths" maxLength={60} />
-        </label>
-        <label>
-          Class / Form
-          <input className="input" value={form.className} onChange={set('className')} placeholder="e.g. Form 3B" maxLength={60} />
         </label>
         {form.type === 'homework' && (
           <label>
@@ -147,10 +159,11 @@ function UploadForm({ onDone, notify }) {
 function AnnouncementForm({ items, onChange, notify }) {
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
+  const [className, setClassName] = useState('');
   const submit = async (e) => {
     e.preventDefault();
     try {
-      await api.addAnnouncement(title, text);
+      await api.addAnnouncement(title, text, className);
       setTitle('');
       setText('');
       notify('Announcement posted.', 'ok');
@@ -171,6 +184,7 @@ function AnnouncementForm({ items, onChange, notify }) {
       <form onSubmit={submit} className="announce-form">
         <input className="input" placeholder="Headline (e.g. Test on Friday!)" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
         <textarea className="input" rows={2} placeholder="Details…" value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} />
+        <ClassPicker value={className} onChange={setClassName} />
         <button className="btn btn--sm">Post</button>
       </form>
       <ul className="notices">
@@ -179,7 +193,7 @@ function AnnouncementForm({ items, onChange, notify }) {
             <button className="icon-btn icon-btn--sm" onClick={() => remove(a.id)} aria-label="Delete">✕</button>
             {a.title && <h4>{a.title}</h4>}
             {a.text && <p>{a.text}</p>}
-            <small>{timeAgo(a.createdAt)}</small>
+            <small>{a.className || 'Both classes'} · {timeAgo(a.createdAt)}</small>
           </li>
         ))}
       </ul>
@@ -215,6 +229,11 @@ export default function AdminDashboard() {
     });
   }, [nav]);
 
+  const changeClass = async (r, className) => {
+    await api.updateResource(r.id, { className });
+    notify(`Moved to ${className || 'both classes'}.`, 'ok');
+    load();
+  };
   const togglePin = async (r) => {
     await api.updateResource(r.id, { pinned: !r.pinned });
     load();
@@ -250,7 +269,12 @@ export default function AdminDashboard() {
 
       <div className="stats stats--admin">
         <div className="stat" style={{ '--accent': 'var(--lime)' }}><strong>{items.length}</strong><span>Resources</span></div>
-        <div className="stat" style={{ '--accent': 'var(--coral)' }}><strong>{items.filter((r) => r.type === 'homework').length}</strong><span>Homework</span></div>
+        {CLASSES.map((c, i) => (
+          <div key={c} className="stat" style={{ '--accent': i ? 'var(--sky)' : 'var(--coral)' }}>
+            <strong>{items.filter((r) => r.className === c || !r.className).length}</strong>
+            <span>{c}</span>
+          </div>
+        ))}
         <div className="stat" style={{ '--accent': 'var(--violet)' }}><strong>{downloads}</strong><span>Downloads</span></div>
       </div>
 
@@ -269,7 +293,7 @@ export default function AdminDashboard() {
           <div className="table-wrap">
             <table className="table">
               <thead>
-                <tr><th>Title</th><th>Type</th><th>Subject</th><th>Due</th><th>Downloads</th><th>Added</th><th /></tr>
+                <tr><th>Title</th><th>Type</th><th>Class</th><th>Subject</th><th>Due</th><th>Downloads</th><th>Added</th><th /></tr>
               </thead>
               <tbody>
                 {items.map((r) => {
@@ -282,6 +306,17 @@ export default function AdminDashboard() {
                         <small>{r.fileName || r.link}</small>
                       </td>
                       <td><span className="chip" style={{ color: m.color }}>{m.icon} {m.label}</span></td>
+                      <td>
+                        <select
+                          className="input input--inline"
+                          value={r.className || ''}
+                          onChange={(e) => changeClass(r, e.target.value)}
+                          aria-label="Class"
+                        >
+                          <option value="">Both</option>
+                          {CLASSES.map((c) => <option key={c}>{c}</option>)}
+                        </select>
+                      </td>
                       <td>{r.subject || '—'}</td>
                       <td>{d ? <span className={`due due--${d.tone}`}>{d.label}</span> : '—'}</td>
                       <td>{r.downloads || 0}</td>

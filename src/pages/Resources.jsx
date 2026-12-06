@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { api, doneStore, TYPE_META } from '../api.js';
+import { api, classStore, doneStore, forClass, TYPE_META } from '../api.js';
+import ClassSwitcher from '../components/ClassSwitcher.jsx';
 import ResourceCard from '../components/ResourceCard.jsx';
 import PreviewModal from '../components/PreviewModal.jsx';
 
@@ -16,6 +17,11 @@ export default function Resources() {
   const [hideDone, setHideDone] = useState(false);
   const [open, setOpen] = useState(null);
   const [done, setDone] = useState(() => doneStore.get());
+  const [myClass, setMyClass] = useState(() => classStore.get());
+  const pickClass = (c) => {
+    classStore.set(c);
+    setMyClass(c);
+  };
 
   useEffect(() => {
     api.resources().then(setItems).catch((e) => setError(e.message));
@@ -31,12 +37,13 @@ export default function Resources() {
     return (items || []).filter(
       (r) =>
         (type === 'all' || r.type === type) &&
+        forClass(r, myClass) &&
         (!subject || r.subject === subject) &&
         (!hideDone || !done.has(r.id)) &&
         (!needle ||
           [r.title, r.description, r.subject, r.className, r.fileName].join(' ').toLowerCase().includes(needle))
     );
-  }, [items, type, subject, q, hideDone, done]);
+  }, [items, type, subject, q, hideDone, done, myClass]);
 
   const openItem = (it) => (it.fileId ? setOpen(it) : window.open(it.link, '_blank', 'noopener'));
 
@@ -45,6 +52,10 @@ export default function Resources() {
       <div className="section-head">
         <p className="eyebrow">Library</p>
         <h1 className="title">Class resources</h1>
+      </div>
+
+      <div className="class-bar class-bar--page">
+        <ClassSwitcher value={myClass} onChange={pickClass} />
       </div>
 
       <div className="toolbar">

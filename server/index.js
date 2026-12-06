@@ -99,6 +99,9 @@ app.get('/api/auth/me', (req, res) => {
 
 /* ---------------- Resources ---------------- */
 const TYPES = ['homework', 'slides', 'notes', 'other'];
+// Sir Frank's classes. An empty class means "for both classes".
+const CLASSES = ['Class 11 CT', 'Class 12 CT'];
+const cls = (v) => (CLASSES.includes(v) ? v : '');
 const ALLOWED_EXT = [
   '.pdf', '.ppt', '.pptx', '.doc', '.docx', '.xls', '.xlsx', '.txt', '.csv',
   '.png', '.jpg', '.jpeg', '.gif', '.webp', '.mp4', '.mp3', '.zip',
@@ -156,7 +159,7 @@ app.post('/api/resources', requireAdmin, (req, res, next) => {
         type,
         description: str(b.description, 2000),
         subject: str(b.subject, 60),
-        className: str(b.className, 60),
+        className: cls(b.className),
         dueDate: /^\d{4}-\d{2}-\d{2}$/.test(b.dueDate || '') ? b.dueDate : '',
         link,
         pinned: b.pinned === 'true',
@@ -176,7 +179,7 @@ app.patch('/api/resources/:id', requireAdmin, async (req, res) => {
   if ('title' in b) patch.title = str(b.title, 120);
   if ('description' in b) patch.description = str(b.description, 2000);
   if ('subject' in b) patch.subject = str(b.subject, 60);
-  if ('className' in b) patch.className = str(b.className, 60);
+  if ('className' in b) patch.className = cls(b.className);
   if ('type' in b && TYPES.includes(b.type)) patch.type = b.type;
   if ('pinned' in b) patch.pinned = Boolean(b.pinned);
   if ('dueDate' in b) patch.dueDate = /^\d{4}-\d{2}-\d{2}$/.test(b.dueDate || '') ? b.dueDate : '';
@@ -222,7 +225,7 @@ app.post('/api/announcements', requireAdmin, async (req, res) => {
   const title = str(req.body?.title, 120);
   const text = str(req.body?.text, 1000);
   if (!title && !text) return res.status(400).json({ error: 'Write something first.' });
-  res.status(201).json(await store.insert('announcements', { title, text }));
+  res.status(201).json(await store.insert('announcements', { title, text, className: cls(req.body?.className) }));
 });
 
 app.delete('/api/announcements/:id', requireAdmin, async (req, res) => {

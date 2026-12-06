@@ -22,7 +22,8 @@ export const api = {
   fileUrl: (id, download = false) => `/api/resources/${id}/file${download ? '?download=1' : ''}`,
 
   announcements: () => request('/api/announcements'),
-  addAnnouncement: (title, text) => request('/api/announcements', json('POST', { title, text })),
+  addAnnouncement: (title, text, className) =>
+    request('/api/announcements', json('POST', { title, text, className })),
   deleteAnnouncement: (id) => request(`/api/announcements/${id}`, { method: 'DELETE' }),
 
   // Upload with progress (fetch has no upload progress, so use XHR)
@@ -87,6 +88,20 @@ export function timeAgo(iso) {
   if (s < 604800) return `${Math.floor(s / 86400)}d ago`;
   return new Date(iso).toLocaleDateString();
 }
+
+// Sir Frank's classes. An item with no class is for both.
+export const CLASSES = ['Class 11 CT', 'Class 12 CT'];
+
+// The student's chosen class is remembered on their device ('' = show everything)
+const CLASS_KEY = 'sf_class';
+export const classStore = {
+  get: () => {
+    const c = localStorage.getItem(CLASS_KEY) || '';
+    return CLASSES.includes(c) ? c : '';
+  },
+  set: (c) => localStorage.setItem(CLASS_KEY, c),
+};
+export const forClass = (item, c) => !c || !item.className || item.className === c;
 
 // Students' "done" checklist lives in their own browser
 const DONE_KEY = 'sf_done';

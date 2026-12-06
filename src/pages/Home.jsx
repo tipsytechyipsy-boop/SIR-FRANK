@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, doneStore, dueInfo, timeAgo } from '../api.js';
+import { api, classStore, doneStore, dueInfo, forClass, timeAgo } from '../api.js';
+import ClassSwitcher from '../components/ClassSwitcher.jsx';
 import ResourceCard from '../components/ResourceCard.jsx';
 import PreviewModal from '../components/PreviewModal.jsx';
 
@@ -64,6 +65,11 @@ export default function Home() {
   const [announcements, setAnnouncements] = useState([]);
   const [open, setOpen] = useState(null);
   const [done, setDone] = useState(() => doneStore.get());
+  const [myClass, setMyClass] = useState(() => classStore.get());
+  const pickClass = (c) => {
+    classStore.set(c);
+    setMyClass(c);
+  };
   useReveal();
 
   useEffect(() => {
@@ -71,12 +77,14 @@ export default function Home() {
     api.announcements().then(setAnnouncements).catch(() => {});
   }, []);
 
-  const count = (t) => resources.filter((r) => r.type === t).length;
-  const dueSoon = resources
+  const mine = resources.filter((r) => forClass(r, myClass));
+  const notices = announcements.filter((a) => forClass(a, myClass));
+  const count = (t) => mine.filter((r) => r.type === t).length;
+  const dueSoon = mine
     .filter((r) => r.type === 'homework' && r.dueDate && dueInfo(r.dueDate).days >= 0 && !done.has(r.id))
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
     .slice(0, 3);
-  const latest = resources.slice(0, 6);
+  const latest = mine.slice(0, 6);
 
   return (
     <>
@@ -105,6 +113,10 @@ export default function Home() {
         </div>
         <div className="scroll-hint" aria-hidden>scroll</div>
       </section>
+
+      <div className="class-bar reveal">
+        <ClassSwitcher value={myClass} onChange={pickClass} />
+      </div>
 
       <section className="stats reveal">
         {[
@@ -152,15 +164,15 @@ export default function Home() {
           <div className="panel-head">
             <h2>Noticeboard</h2>
           </div>
-          {announcements.length === 0 ? (
+          {notices.length === 0 ? (
             <p className="empty">No announcements yet.</p>
           ) : (
             <ul className="notices">
-              {announcements.slice(0, 4).map((a) => (
+              {notices.slice(0, 4).map((a) => (
                 <li key={a.id}>
                   {a.title && <h4>{a.title}</h4>}
                   {a.text && <p>{a.text}</p>}
-                  <small>{timeAgo(a.createdAt)}</small>
+                  <small>{a.className ? `${a.className} · ` : ''}{timeAgo(a.createdAt)}</small>
                 </li>
               ))}
             </ul>
@@ -171,7 +183,7 @@ export default function Home() {
       <section className="section reveal">
         <div className="section-head">
           <p className="eyebrow">Fresh uploads</p>
-          <h2 className="title">Latest from Sir Frank</h2>
+          <h2 className="title">Latest from Sir Frank{myClass ? ` · ${myClass}` : ''}</h2>
         </div>
         {latest.length === 0 ? (
           <p className="empty">No uploads yet — check back soon.</p>
