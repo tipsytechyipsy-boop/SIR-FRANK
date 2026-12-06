@@ -316,6 +316,15 @@ a.stat:hover { transform: translateY(-4px); border-color: var(--accent); }
 .footer p { margin: 0.3rem 0 0; }
 .footer-links { display: flex; gap: 1.2rem; }
 .footer-links a:hover { color: var(--lime); }
+.footer .credit {
+  flex-basis: 100%; margin: 0.5rem 0 0; padding-top: 1.2rem; border-top: 1px dashed var(--line);
+  text-align: center; font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.04em;
+}
+.footer .credit strong {
+  font-family: var(--display); font-size: 0.95rem; letter-spacing: 0;
+  background: linear-gradient(90deg, var(--lime), var(--sky), var(--violet));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
 
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {

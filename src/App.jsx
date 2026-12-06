@@ -63,6 +63,9 @@ function Footer() {
         <Link to="/admin">Teacher login</Link>
       </div>
       <small>© {new Date().getFullYear()} Sir Frank</small>
+      <p className="credit">
+        Created by Sir Frank's fav student <strong>Benniton Fernandes</strong> <span aria-hidden>💚</span>
+      </p>
     </footer>
   );
 }
